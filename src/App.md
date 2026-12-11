@@ -8,6 +8,7 @@
 - `openBook` first checks `isLegacyMarkdownRecord`. A legacy Markdown row shows `markdownUnsupported`, does not load its blob, and remains deletable from the shelf. Other books load their blob and mount the format-specific reader.
 - The TXT reader is keyed by book id and receives the shared `onKeyDown` handler so keys pressed inside the paginator iframe still reach reader shortcuts. It also receives the current reading profile, preferences, locator, and progress callbacks.
 - Progress and preference writes use the coalescing queue and are flushed when leaving the reader or hiding the page. The reader profile is remembered per book and written through the same ordered profile queue.
+- A touch strip at the screen’s left edge lives above the reader content, including embedded reading frames. With the reader sheets closed, a completed single-finger rightward swipe invokes the same close action as the toolbar. Cancellation, multiple contacts and vertical motion invalidate the gesture. The strip cancels the default single-touch start to claim the gesture from [Safari’s browser-history navigation](https://bugs.webkit.org/show_bug.cgi?id=240892).
 - Capabilities from the active reader drive the outline/search buttons and the page-turn overlays. TXT advertises both reading profiles and search.
 
 The shelf remains usable if a reader fails; the root error boundary provides a local recovery path. See `AGENTS.md` for the product boundary and persistence invariants.

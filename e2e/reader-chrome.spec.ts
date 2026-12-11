@@ -2,6 +2,48 @@ import { expect, test } from "@playwright/test";
 import { chapterText, textPayload } from "./syntheticText";
 import { showReaderToolbar } from "./readerControls";
 
+test.describe("touch navigation", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("returns to the shelf only after a completed horizontal swipe from the left edge", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/");
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles(textPayload(chapterText(4, 5), "edge.txt"));
+    const book = page.getByRole("button", { name: "打开《edge》" });
+    await book.click();
+    const reader = page.locator(".reader-shell");
+    await expect(page.locator('.text-stage[data-view-ready="book"]')).toBeVisible();
+    const session = await context.newCDPSession(page);
+    const swipe = async (x: number, dx: number, dy: number, cancel = false) => {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y: 380 }],
+      });
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + dx, y: 380 + dy }],
+      });
+      await expect(reader).toBeVisible();
+      await session.send("Input.dispatchTouchEvent", {
+        type: cancel ? "touchCancel" : "touchEnd",
+        touchPoints: [],
+      });
+    };
+
+    await swipe(70, 120, 0);
+    await swipe(10, 35, 0);
+    await swipe(10, 110, 100);
+    await swipe(10, 120, 0, true);
+    await expect(reader).toBeVisible();
+    await swipe(10, 120, 0);
+    await expect(book).toBeVisible();
+  });
+});
+
 test("combines file selection and drag import in the upload area", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "添加图书", exact: true })).toHaveCount(0);

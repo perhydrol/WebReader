@@ -29,6 +29,8 @@ See [Designing Websites for iPhone X](https://webkit.org/blog/7929/designing-web
 
 ## Component layers
 
+The back-gesture strip reserves the outer 20 CSS pixels on the left when a coarse pointer is available. It spans the safe vertical area and sits above reader content and below the toolbar. [App owns gesture recognition](App.md).
+
 Legacy rules live in the base layer so Konsta utilities can apply their published appearance. Unlayered layout rules govern: the invariant reading viewport, floating chrome, sheet visual-viewport rectangle, and dialog centering. Sheet translation is neutralized because its bottom position already places it in the visible rectangle.
 
 Neutral shelf actions opt into ShelfButton, which uses public Konsta colors and rounded props. No broad .k-button appearance override applies to segmented controls. This stylesheet retains local layout, neutral notice colors, night reader icon foregrounds and destructive-action red.

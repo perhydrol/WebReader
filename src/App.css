@@ -143,6 +143,18 @@ h2 { margin: 0; font-size: 20px; }
   --reader-toolbar-muted: #6f756e;
   background: var(--reader-background); color: #222522;
 }
+
+.reader-back-edge { display: none; }
+@media (any-pointer: coarse) {
+  .reader-back-edge {
+    display: block;
+    position: absolute;
+    z-index: 7;
+    inset: var(--safe-area-top) auto var(--safe-area-bottom) 0;
+    width: 20px;
+    touch-action: pan-y pinch-zoom;
+  }
+}
 .reader-shell.theme-night {
   --reader-background: #171918;
   --reader-toolbar-line: rgba(229,232,226,.14);

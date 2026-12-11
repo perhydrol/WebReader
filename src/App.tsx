@@ -388,6 +388,18 @@ export default function App() {
   }, [refreshBooks]);
 
   const activeBookId = activeBook?.id;
+  const edgeSwipeStart = useRef<{ x: number; y: number } | null>(null);
+  const attachBackEdge = useCallback((edge: HTMLDivElement | null) => {
+    if (!edge) return;
+    const claimEdge = (event: TouchEvent) => {
+      if (event.cancelable && event.touches.length === 1) event.preventDefault();
+    };
+    edge.addEventListener("touchstart", claimEdge, { passive: false });
+    return () => {
+      edge.removeEventListener("touchstart", claimEdge);
+      edgeSwipeStart.current = null;
+    };
+  }, []);
   const chrome = useReaderChrome(activeBookId, activeBook?.format === "txt", Boolean(readerPanel));
   const openPanel = (panel: "outline" | "search" | "settings") => {
     if (panel === "search") navigationRef.current?.clearSearch?.();
@@ -478,6 +490,38 @@ export default function App() {
   if (activeBook && activeFile) {
     return (
       <main className={`reader-shell theme-${readerPreferences.theme} ${readerPreferences.theme === "night" ? "dark" : ""} ${readerPanel ? "panel-open" : ""}`}>
+        {!readerPanel && (
+          <div
+            key={activeBook.id}
+            ref={attachBackEdge}
+            className="reader-back-edge"
+            aria-hidden="true"
+            onTouchStart={(event) => {
+              const touch = event.touches[0];
+              edgeSwipeStart.current =
+                event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+            }}
+            onTouchMove={(event) => {
+              const start = edgeSwipeStart.current;
+              if (!start) return;
+              const touch = event.touches[0];
+              if (event.touches.length !== 1 || Math.abs(touch.clientY - start.y) > 48)
+                edgeSwipeStart.current = null;
+            }}
+            onTouchCancel={() => {
+              edgeSwipeStart.current = null;
+            }}
+            onTouchEnd={(event) => {
+              const start = edgeSwipeStart.current;
+              edgeSwipeStart.current = null;
+              if (!start || event.touches.length || event.changedTouches.length !== 1) return;
+              const touch = event.changedTouches[0];
+              const right = touch.clientX - start.x;
+              const vertical = Math.abs(touch.clientY - start.y);
+              if (right >= 80 && vertical <= 48 && right >= 2 * vertical) void closeReader();
+            }}
+          />
+        )}
         <button className="chrome-reveal" type="button" onClick={chrome.show}>{language === "zh" ? "显示阅读工具栏" : "Show reading toolbar"}</button>
         <ReaderToolbar hidden={chrome.hidden} panelOpen={Boolean(readerPanel)} onLock={chrome.lock}>
           <div className="reader-leading-controls">
